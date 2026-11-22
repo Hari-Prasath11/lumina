@@ -10,6 +10,15 @@ import Loader from './sections/Loader'
 import { useReveal } from './sections/fx'
 import { createStage } from './three/stage'
 
+const PROGRESS = [
+  { id: 'intro', label: 'Intro' },
+  { id: 'work', label: 'Work' },
+  { id: 'experience', label: 'Experience' },
+  { id: 'skills', label: 'Skills' },
+  { id: 'education', label: 'Education' },
+  { id: 'contact', label: 'Contact' },
+]
+
 function GridOverlay() {
   return (
     <>
@@ -24,15 +33,16 @@ function GridOverlay() {
         <div className="grid-line story-progress-container">
           <div className="grid-dot" />
           <div className="grid-dot" />
-          <div className="story-dashes">
-            {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="story-dash">
-                <div className="story-dash-fill" id={`dash-fill-${i}`} />
-              </div>
-            ))}
-          </div>
         </div>
       </div>
+      <nav className="story-dashes" aria-label="Page progress">
+        {PROGRESS.map((s) => (
+          <a key={s.id} href={`#${s.id}`} className="story-dash" aria-label={s.label}>
+            <span className="story-dash-fill" data-section={s.id} />
+            <span className="story-dash-label">{s.label}</span>
+          </a>
+        ))}
+      </nav>
     </>
   )
 }

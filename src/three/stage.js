@@ -322,7 +322,11 @@ export function createStage(canvas) {
   const intro = document.getElementById('intro')
   const slides = [1, 2, 3, 4].map((i) => document.getElementById(`slide-${i}`))
   const slideImg = document.getElementById('slide-2-img')
-  const fills = [1, 2, 3, 4].map((i) => document.getElementById(`dash-fill-${i}`))
+  const fills = [...document.querySelectorAll('.story-dash-fill')].map((el) => ({
+    el,
+    dash: el.parentElement,
+    section: document.getElementById(el.dataset.section),
+  }))
   const dots = [...document.querySelectorAll('.grid-dot')]
   const overlay = document.querySelector('.intro-stage')
   const cursorInner = document.querySelector('.cursor-inner')
@@ -482,11 +486,16 @@ export function createStage(canvas) {
     }
     if (overlay) overlay.classList.toggle('is-done', tIntro >= 0.999)
 
-    // Story dashes follow the intro
-    fills.forEach((f, i) => {
-      if (!f) return
-      const p = Math.max(0, Math.min(1, (introP - i * 0.25) / 0.25))
-      f.style.height = `${p * 100}%`
+    // Progress dashes: one per page section, filled as you read through it
+    const probe = window.scrollY + vh * 0.5
+    fills.forEach(({ el, dash, section }) => {
+      if (!section) return
+      const top = section.offsetTop
+      const h = Math.max(1, section.offsetHeight)
+      const atEnd = window.scrollY >= maxScroll - 2
+      const p = atEnd ? 1 : Math.max(0, Math.min(1, (probe - top) / h))
+      el.style.height = `${p * 100}%`
+      dash.classList.toggle('is-current', !atEnd ? probe >= top && probe < top + h : section.id === 'contact')
     })
 
     // Drifting grid dots follow the whole page

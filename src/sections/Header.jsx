@@ -1,4 +1,4 @@
-import { Fragment } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { profile } from '../data/content'
 
 const links = [
@@ -9,8 +9,17 @@ const links = [
 ]
 
 export default function Header() {
+  const [solid, setSolid] = useState(false)
+
+  useEffect(() => {
+    const onScroll = () => setSolid(window.scrollY > 24)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
   return (
-    <header className="main-header">
+    <header className={`main-header${solid ? ' main-header--solid' : ''}`}>
       <a href="#intro" className="brand">
         Hari Prasath
       </a>

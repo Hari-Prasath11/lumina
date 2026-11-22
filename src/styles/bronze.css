@@ -235,25 +235,63 @@ html.is-loading body {
   box-shadow: 0 0 4px rgba(255, 255, 255, 0.15);
 }
 .story-dashes {
-  position: absolute;
+  position: fixed;
+  z-index: 15;
   top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
+  right: 40px;
+  transform: translate(50%, -50%);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
+  pointer-events: auto;
 }
 .story-dash {
+  position: relative;
+  display: block;
   width: 2px;
-  height: 40px;
+  height: 34px;
   border-radius: 2px;
   background: rgba(255, 255, 255, 0.15);
+  transition: background 0.3s ease, width 0.3s ease;
+}
+.story-dash::before {
+  content: '';
+  position: absolute;
+  inset: -4px -10px;
+}
+.story-dash.is-current {
+  width: 3px;
 }
 .story-dash-fill {
+  display: block;
   width: 100%;
   height: 0;
   border-radius: 2px;
   background: #fff;
+}
+.story-dash-label {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translate(6px, -50%);
+  padding: 5px 10px;
+  border-radius: 12px;
+  background: rgba(4, 7, 16, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #fff;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.story-dash:hover .story-dash-label,
+.story-dash:focus-visible .story-dash-label {
+  opacity: 1;
+  transform: translate(0, -50%);
 }
 
 /* Header */
@@ -268,6 +306,14 @@ html.is-loading body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  border-bottom: 1px solid transparent;
+  transition: background 0.35s ease, border-color 0.35s ease, backdrop-filter 0.35s ease;
+}
+.main-header--solid {
+  background: rgba(4, 7, 16, 0.82);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  border-bottom-color: rgba(255, 255, 255, 0.1);
 }
 .brand {
   font-size: 14px;
@@ -397,7 +443,7 @@ main {
 }
 .slide-title {
   font-family: var(--display);
-  font-size: 116px;
+  font-size: clamp(44px, min(8.1vw, 15vh), 116px);
   font-weight: 400;
   line-height: 1;
   letter-spacing: 2px;
@@ -993,10 +1039,24 @@ main {
 }
 
 /* ── Responsive ──────────────────────────────────── */
-@media (max-width: 1100px) {
-  .slide-title {
-    font-size: 92px;
+/* Short windows: keep the slide stack clear of the header */
+@media (min-width: 901px) and (max-height: 640px) {
+  .slide {
+    bottom: 6%;
   }
+  .slide-title {
+    margin-bottom: 12px;
+  }
+  .slide-desc {
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  .slide-actions {
+    margin-top: 16px;
+  }
+}
+
+@media (max-width: 1100px) {
   .header-nav {
     gap: 16px;
   }
@@ -1014,6 +1074,9 @@ main {
   .grid-line:nth-child(2),
   .grid-line:nth-child(4) {
     display: none;
+  }
+  .story-dashes {
+    right: 16px;
   }
   .main-header {
     height: 64px;

@@ -875,6 +875,137 @@ a {
   margin-top: 1.2em;
 }
 
+/* ---------- Phone: a book held open ---------- */
+.reader--single {
+  --page-w: min(calc(100vw - 60px), 460px);
+}
+
+/* Cover boards behind the page block. Open, they run under the turned pages too. */
+.reader--single .book::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: -7px;
+  bottom: -7px;
+  right: -9px;
+  left: -9px;
+  border-radius: 3px 7px 7px 3px;
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.018) 0 2px, transparent 2px 5px),
+    linear-gradient(135deg, var(--cloth), var(--cloth-dark));
+  box-shadow: 0 26px 40px -22px rgba(20, 15, 10, 0.55);
+  transition:
+    left 0.5s var(--ease),
+    opacity 0.4s;
+}
+
+.reader--single.is-open .book::before {
+  left: calc(-1 * var(--page-w) - 9px);
+  border-radius: 7px;
+}
+
+/* Closed (front or back): the board only casts the book's shadow. */
+.reader--single.is-closed .book::before,
+.reader--single.is-end .book::before {
+  inset: 0;
+  border-radius: 2px 6px 6px 2px;
+}
+
+/* One shadow from the board, not one per stacked page. */
+.reader--single .face {
+  box-shadow: none;
+}
+
+/* At the back cover the turned pages are gone: the book is closed. */
+.reader--single.is-end .leaf.is-flipped {
+  animation: put-away var(--flip) forwards;
+}
+
+@keyframes put-away {
+  0%,
+  99% {
+    visibility: visible;
+  }
+  100% {
+    visibility: hidden;
+  }
+}
+
+/* Keep the page number clear of the folded corner. */
+.reader--single .page__foot {
+  padding-right: 22px;
+}
+
+/* Fore-edge: the pages still to read, thinning as you go. */
+.reader--single .book::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 3px;
+  bottom: 3px;
+  right: calc(-1px - 6px * var(--remaining));
+  width: calc(1px + 6px * var(--remaining));
+  background: repeating-linear-gradient(90deg, #f1ebdd 0 1px, #d3c9b2 1px 2px);
+  border-radius: 0 3px 3px 0;
+  transition:
+    width var(--flip) var(--ease),
+    right var(--flip) var(--ease);
+}
+
+.reader--single.is-closed .book::after,
+.reader--single.is-end .book::after {
+  display: none;
+}
+
+.page--verso::before {
+  background: linear-gradient(270deg, rgba(70, 50, 25, 0.2), rgba(70, 50, 25, 0) 14%);
+}
+
+/* Lighting follows the finger while a page is dragged. */
+.leaf.is-dragging .face::after {
+  transition: none;
+}
+
+.leaf.is-dragging .face--front::after {
+  opacity: calc(var(--drag, 0) * 0.3);
+}
+
+.leaf.is-dragging .face--back::after {
+  opacity: calc((1 - var(--drag, 0)) * 0.3);
+}
+
+/* Folded corner: a hint that the page turns (tap it, or drag the page). */
+.peel {
+  display: none;
+}
+
+.reader--single.is-open .peel {
+  display: block;
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 60;
+  width: 24px;
+  height: 24px;
+  border-radius: 0 0 6px 0;
+  background: linear-gradient(315deg, #e4dbc7 0 47%, rgba(60, 40, 15, 0.25) 49%, #fffdf7 52%, #efe7d6 100%);
+  box-shadow: -2px -2px 5px -2px rgba(60, 40, 15, 0.25);
+  animation: peel 4.5s ease-in-out 1.5s infinite;
+}
+
+@keyframes peel {
+  0%,
+  78%,
+  100% {
+    width: 24px;
+    height: 24px;
+  }
+  88% {
+    width: 38px;
+    height: 38px;
+  }
+}
+
 /* ---------- Small screens ---------- */
 @media (max-width: 760px) {
   .topbar {
@@ -905,7 +1036,8 @@ a {
     transition-duration: 0.01ms !important;
   }
 
-  .hint {
+  .hint,
+  .reader--single.is-open .peel {
     animation: none;
   }
 }

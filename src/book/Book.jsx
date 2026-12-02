@@ -165,29 +165,89 @@ export default function Book({ renderPages, chapters }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [next, prev, flipTo])
 
-  // Touch swipe (horizontal always; vertical once the page has no more to scroll).
+  /*
+   * Touch.
+   * Phone: the page follows the finger horizontally and turns at the spine; let go past a
+   *        third of the way (or flick) to turn it, otherwise it falls back.
+   * Both:  a vertical swipe turns the page once the page has no more to scroll.
+   * Tablet (two-page spread): a horizontal swipe turns the page.
+   */
+  const bookRef = useRef(null)
   useEffect(() => {
-    let start = null
+    let s = null
+    const leafAt = (i) => bookRef.current?.querySelectorAll(':scope > .leaf')[i]
+    const release = (el) => {
+      el.style.transitionProperty = ''
+      el.classList.remove('is-dragging')
+      el.style.transform = ''
+      el.style.setProperty('--drag', '')
+      setTimeout(() => (el.style.zIndex = ''), FLIP_MS)
+    }
     const onStart = (e) => {
+      if (e.touches.length > 1 || busy.current) return (s = null)
       const t = e.touches[0]
-      start = { x: t.clientX, y: t.clientY, body: e.target.closest?.('.page__body') }
+      s = { x: t.clientX, y: t.clientY, t: performance.now(), mode: null, p: 0, body: e.target.closest?.('.page__body') }
+    }
+    const onMove = (e) => {
+      if (!s) return
+      const t = e.touches[0]
+      const dx = t.clientX - s.x
+      const dy = t.clientY - s.y
+      if (!s.mode) {
+        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return
+        s.mode = Math.abs(dx) > Math.abs(dy) ? 'horizontal' : 'vertical'
+        if (s.mode === 'horizontal' && single) {
+          const { flipped: f, maxFlipped: max } = state.current
+          s.dir = dx < 0 ? 1 : -1
+          const idx = s.dir > 0 ? f : f - 1
+          if ((s.dir > 0 && f >= max) || (s.dir < 0 && f <= 0) || busy.current) s.mode = 'blocked'
+          else {
+            s.mode = 'drag'
+            s.f = f
+            s.el = leafAt(idx)
+            s.w = s.el.getBoundingClientRect().width
+            s.el.style.transitionProperty = 'none'
+            s.el.classList.add('is-dragging')
+            s.el.style.zIndex = 999
+          }
+        }
+      }
+      if (s.mode === 'drag' || s.mode === 'blocked') e.preventDefault()
+      if (s.mode !== 'drag') return
+      s.p = Math.max(0, Math.min(1, (s.dir > 0 ? -dx : dx) / s.w))
+      const angle = s.dir > 0 ? -180 * s.p : -180 * (1 - s.p)
+      s.el.style.transform = `rotateY(${angle}deg)`
+      s.el.style.setProperty('--drag', s.dir > 0 ? s.p : 1 - s.p)
     }
     const onEnd = (e) => {
-      if (!start) return
+      if (!s) return
       const t = e.changedTouches[0]
-      const dx = t.clientX - start.x
-      const dy = t.clientY - start.y
-      if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 50) dx < 0 ? next() : prev()
-      else if (Math.abs(dy) > 70 && !canScroll(start.body, -dy)) dy < 0 ? next() : prev()
-      start = null
+      const dx = t.clientX - s.x
+      const dy = t.clientY - s.y
+      const quick = performance.now() - s.t < 300
+      if (s.mode === 'drag') {
+        const commit = s.p > 0.33 || (quick && s.p > 0.05)
+        release(s.el)
+        if (commit) flipRef.current(s.f + s.dir)
+      } else if (s.mode === 'horizontal' && Math.abs(dx) > 50) dx < 0 ? next() : prev()
+      else if (s.mode === 'vertical' && Math.abs(dy) > 70 && !canScroll(s.body, -dy)) dy < 0 ? next() : prev()
+      s = null
+    }
+    const onCancel = () => {
+      if (s?.mode === 'drag') release(s.el)
+      s = null
     }
     window.addEventListener('touchstart', onStart, { passive: true })
+    window.addEventListener('touchmove', onMove, { passive: false })
     window.addEventListener('touchend', onEnd, { passive: true })
+    window.addEventListener('touchcancel', onCancel, { passive: true })
     return () => {
       window.removeEventListener('touchstart', onStart)
+      window.removeEventListener('touchmove', onMove)
       window.removeEventListener('touchend', onEnd)
+      window.removeEventListener('touchcancel', onCancel)
     }
-  }, [next, prev])
+  }, [next, prev, single])
 
   const visible = single ? [page] : [2 * flipped - 1, 2 * flipped].filter((p) => p >= 0 && p < total)
   const isVisible = (p) => visible.includes(p)
@@ -208,8 +268,20 @@ export default function Book({ renderPages, chapters }) {
     )
   }
 
+  // Phone: the reverse of each page, seen while it turns and as the sliver on the left.
+  const verso = (i) => (
+    <div className="face face--back" aria-hidden="true" inert="">
+      <div className={`page ${i === 0 ? 'page--cover page--inside' : 'page--paper page--verso'}`} />
+    </div>
+  )
+
+  const bookState = flipped === 0 ? ' is-closed' : flipped === maxFlipped ? ' is-end' : ' is-open'
+
   return (
-    <div className={`reader${single ? ' reader--single' : ''}`}>
+    <div
+      className={`reader${single ? ' reader--single' : ''}${bookState}`}
+      style={{ '--remaining': (maxFlipped - flipped) / maxFlipped }}
+    >
       <header className="topbar">
         <button className="brand" onClick={() => flipTo(0)}>
           Hari Prasath
@@ -233,7 +305,7 @@ export default function Book({ renderPages, chapters }) {
       </header>
 
       <div className="stage">
-        <div className="book" style={{ transform: shift }}>
+        <div className="book" ref={bookRef} style={{ transform: shift }}>
           {Array.from({ length: leafCount }, (_, i) => {
             const isFlipped = i < flipped
             const delay = delays[i] ?? 0
@@ -247,10 +319,13 @@ export default function Book({ renderPages, chapters }) {
                 }}
               >
                 {face(single ? i : 2 * i, 'front')}
-                {!single && face(2 * i + 1, 'back')}
+                {single ? verso(i) : face(2 * i + 1, 'back')}
               </div>
             )
           })}
+          {single && flipped < maxFlipped && (
+            <button className="peel" onClick={next} aria-label="Turn the page" tabIndex={-1} />
+          )}
         </div>
       </div>
 
@@ -260,9 +335,9 @@ export default function Book({ renderPages, chapters }) {
         </button>
         <p className="status" aria-live="polite">
           {flipped === 0 ? (
-            <span className="hint">Scroll to open the book</span>
+            <span className="hint">{single ? "Swipe" : "Scroll"} to open the book</span>
           ) : flipped === maxFlipped ? (
-            <span className="hint">The end · scroll up to read again</span>
+            <span className="hint">The end · {single ? "swipe back" : "scroll up"} to read again</span>
           ) : (
             <>
               <span className="status__chapter">{chapter.label}</span>

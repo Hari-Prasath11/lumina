@@ -211,25 +211,25 @@ export default function Book({ renderPages, chapters }) {
   return (
     <div className={`reader${single ? ' reader--single' : ''}`}>
       <header className="topbar">
-        <div className="topbar__left">
-          <button className="brand" onClick={() => flipTo(0)}>
-            Hari Prasath
-          </button>
+        <button className="brand" onClick={() => flipTo(0)}>
+          Hari Prasath
+        </button>
+        <div className="topbar__right">
+          <nav className="chapters" aria-label="Chapters">
+            {chapters.slice(1).map((c) => (
+              <button
+                key={c.label}
+                className={c === chapter && flipped > 0 ? 'is-active' : ''}
+                onClick={() => goToPageRef.current(c.page)}
+              >
+                {c.label}
+              </button>
+            ))}
+          </nav>
           <a className="resume-link" href={profile.resume} target="_blank" rel="noopener noreferrer">
             Résumé <ArrowUpRight />
           </a>
         </div>
-        <nav className="chapters" aria-label="Chapters">
-          {chapters.slice(1).map((c) => (
-            <button
-              key={c.label}
-              className={c === chapter && flipped > 0 ? 'is-active' : ''}
-              onClick={() => goToPageRef.current(c.page)}
-            >
-              {c.label}
-            </button>
-          ))}
-        </nav>
       </header>
 
       <div className="stage">

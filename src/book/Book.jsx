@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight } from '../icons'
+import { profile } from '../data/content'
+import { ArrowLeft, ArrowRight, ArrowUpRight } from '../icons'
 
 const FLIP_MS = 850
 const STAGGER = 120
@@ -210,9 +211,14 @@ export default function Book({ renderPages, chapters }) {
   return (
     <div className={`reader${single ? ' reader--single' : ''}`}>
       <header className="topbar">
-        <button className="brand" onClick={() => flipTo(0)}>
-          Hari Prasath
-        </button>
+        <div className="topbar__left">
+          <button className="brand" onClick={() => flipTo(0)}>
+            Hari Prasath
+          </button>
+          <a className="resume-link" href={profile.resume} target="_blank" rel="noopener noreferrer">
+            Résumé <ArrowUpRight />
+          </a>
+        </div>
         <nav className="chapters" aria-label="Chapters">
           {chapters.slice(1).map((c) => (
             <button
